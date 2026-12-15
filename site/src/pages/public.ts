@@ -1,19 +1,20 @@
-import { whoAmI, type Me } from "../api.js";
+import type { RecipeList } from "@clodhub/shared";
+import { api, whoAmI, type Me } from "../api.js";
 import { html, mount, type Raw } from "../html.js";
 import { cookingFigure } from "../figures.js";
-import { setTheme } from "../theme.js";
+import { appearanceControl, setTheme } from "../theme.js";
 import { avatar, icon, wireCopy, wireImages } from "../ui.js";
 
 // Shared frame for every public page.
 export const COPYRIGHT = "Copyright Level N Ltd 2026";
-export const TAGLINE = "Reviewed components and recipes that AI agents assemble into apps.";
+export const TAGLINE = "Components and recipes for your application.";
 export const SOURCE_URL = "https://github.com/clodhub/clodhub";
 
 export function storeFrame(body: Raw, opts: { me?: Me | null; nav?: boolean; footnote?: string } = {}): Raw {
   const right = opts.me
     ? html`<a href="/dev" class="row" style="gap:8px">${avatar(opts.me.developer.displayName, `https://github.com/${opts.me.developer.githubLogin}.png?size=64`, "sm")} <span>Developer</span></a>`
-    : html`<a href="/dev">Publish</a>`;
-  const nav = opts.nav === false ? "" : html`<nav class="store-nav"><a class="brand" href="/">${icon("logo")} ClodHub</a><span class="row wrap" style="gap:18px"><a href="/recipes">Recipes</a><a href="/components">Components</a><a href="/classes">Classes</a><a href="/guide">Guide</a>${right}</span></nav>`;
+    : html`<a class="publish-link" href="/dev">Publish ${icon("external", "icon-16")}</a>`;
+  const nav = opts.nav === false ? "" : html`<nav class="store-nav" aria-label="Main"><a class="brand" href="/">${icon("logo")} ClodHub</a><div class="store-links" id="store-links"><a href="/recipes">Recipes</a><a href="/components">Components</a><a href="/classes">Classes</a><a href="/guide">Guide</a><span class="store-mobile-account">${right}</span></div><div class="store-tools">${appearanceControl()}<span class="store-account">${right}</span><button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="store-links" aria-label="Toggle navigation">${icon("menu")}</button></div></nav>`;
   const footer = html`<footer class="store-footer"><span>${COPYRIGHT} · <a href="/terms">Terms</a> · <a href="${SOURCE_URL}" target="_blank" rel="noopener">Source</a></span><span>${opts.footnote ?? "The catalogue is public. No tracking."}</span></footer>`;
   return html`<div class="store fade-in">${nav}${body}${footer}</div>`;
 }
@@ -29,74 +30,48 @@ clod verify app --policy policy.json --trusted`;
 
 export async function landing(root: HTMLElement): Promise<void> {
   setTheme("store", `ClodHub: ${TAGLINE}`, true);
-  const me = await whoAmI();
+  const [me, list, { recipeCard }] = await Promise.all([
+    whoAmI(),
+    api<RecipeList>("GET", "/api/recipes?limit=3").catch(() => null),
+    import("./library.js"),
+  ]);
   mount(
     root,
     storeFrame(
       html`
-        <section class="hero">
-          <div>
-            <span class="pill accent">${icon("bot", "icon-16")} Components and recipes for AI agents</span>
-            <h1 style="margin-top:14px">${TAGLINE}</h1>
-            <p class="lead">ClodHub is a catalogue of reviewed components and recipes. A <b>component</b> is a reviewed part of an application, such as a card deck, a seating plan or a video call. A <b>recipe</b> lists the components an application needs, the questions that choose between them and how they connect. Your coding agent answers a recipe's questions with you, and clod, the installer, puts the application together from those parts on your own accounts.</p>
-            <div class="ctas">
-              <a class="btn lg" href="/recipes">Browse recipes ${icon("arrow")}</a>
-              <a class="btn lg secondary" href="/components">Browse components</a>
-            </div>
-            <p class="small faint mt">Reading the catalogue needs no account. Publishers sign in with GitHub; their packages stay in their own GitHub releases.</p>
-          </div>
-          <div class="card">
-            <h3>What an agent runs</h3>
-            <p class="small muted">Each recipe's page gives these steps with its own name and version. clod checks every archive's fingerprint and signatures, and installs without running any package's code.</p>
-            <pre class="small" style="white-space:pre-wrap">${CLOD_STEPS}</pre>
-          </div>
+        ${homeHero()}
+
+        <section class="home-recipes">
+          <div class="home-catalogue-tabs"><a class="active" href="/recipes">Recipes <span>Applications</span></a><a href="/components">Components <span>Reusable parts</span></a><a href="/classes">Classes <span>Shared contracts</span></a></div>
+          <div class="section-title"><div><h2>Find a starting point.</h2><p class="muted small">Explore the recipes and check each entry's review status.</p></div><a class="home-more" href="/recipes">All recipes ${icon("arrow", "icon-16")}</a></div>
+          ${list?.recipes.length ? html`<div class="entry-grid home-entry-grid">${list.recipes.map(recipeCard)}</div>` : html`<p class="muted">Browse the catalogue to find a recipe for your application.</p><a class="btn" href="/recipes">Browse recipes ${icon("arrow")}</a>`}
         </section>
 
-        <section class="how" id="what">
-          <div class="section-title"><h2>What is in the catalogue</h2></div>
-          <div class="grid-3">
-            <div class="card"><h3>Components</h3><p class="muted">Reviewed parts with a contract: what each provides and needs, the settings it takes, the devices it runs on, who it suits and how its data moves. <a href="/components">Components</a>.</p></div>
-            <div class="card"><h3>Classes</h3><p class="muted">The contract a component fills: interfaces, settings and shared tests. Components of one class can stand in for each other in a recipe. <a href="/classes">Classes</a>.</p></div>
-            <div class="card"><h3>Recipes</h3><p class="muted">The questions an application asks, the slot each component fills and how the parts connect, tested with named sets of answers. <a href="/recipes">Recipes</a>.</p></div>
-          </div>
-        </section>
-
-        <section class="how" id="why">
-          <div class="section-title"><h2>Why build from reviewed parts</h2></div>
-          <div class="grid-3">
-            <div class="card"><h3>Fast and low cost</h3><p class="muted">An application from a recipe in minutes, with little AI spending, because the agent assembles parts rather than writing them.</p></div>
-            <div class="card"><h3>Checked before it runs</h3><p class="muted">Every version is bound to its fingerprint, reviewed, checked for known vulnerabilities, and tested by its class's shared tests.</p></div>
-            <div class="card"><h3>Yours</h3><p class="muted">The application runs on your own accounts with your own data. Every update is proposed, and you approve it before it is applied.</p></div>
-          </div>
-        </section>
-
-        <section class="how" id="how">
-          <div class="section-title"><h2>How a recipe is cooked</h2></div>
-          <p class="muted">Your agent answers a recipe's questions with you. The answers decide which reviewed components go in and which providers they use. clod downloads each one from its publisher, checks it and installs it without running its code. The application runs on accounts you own, and every update waits for your approval. Delivering it to people's devices is a separate step a recipe can include, for example through <a href="https://ourapps.app">ourapps.app</a>.</p>
-          ${cookingFigure()}
-        </section>
-
-        <section class="card pad-l" style="margin-top:14px">
-          <div class="row wrap top" style="gap:20px">
-            <div style="flex:1 1 300px">
-              <span class="pill accent">Why small is powerful</span>
-              <h2 style="margin-top:8px">At a small organisation's size, the expensive parts are free</h2>
-              <p class="muted">Video calls, live multiplayer, databases and AI cost a public app money every month. For a household, a club or a practice of fewer than ten people they fit inside free plans. A larger organisation answers one question about its size, and the recipe picks the provider tier that fits.</p>
-            </div>
-            <div class="stack" style="flex:0 0 auto"><a class="btn" href="/small">How it works ${icon("arrow")}</a><a class="btn secondary" href="/free-tiers.md">The list of free services</a></div>
-          </div>
-        </section>
-
-        <div class="card mt pad-l row wrap" style="justify-content:space-between">
-          <div style="flex:1 1 260px"><h3>Agents welcome</h3><p class="muted small">Every page has a plain-text and a JSON version, and the whole catalogue is an API. Publishers give their publish tool an API key from the developer page.</p></div>
-          <div class="row wrap">${me ? html`<a class="btn secondary" href="/dev">Developer page</a>` : html`<a class="btn secondary" href="/dev">Publish on ClodHub</a>`}<a class="btn secondary" href="/agents.md">Read agents.md ${icon("external")}</a></div>
+        <div class="home-component-callout">
+          <div><h2>Start with a recipe. Or find the part you need.</h2><p>Explore forms, icons, themes, storage and other reusable components.</p></div>
+          <a href="/components">Browse components ${icon("arrow", "icon-16")}</a>
         </div>
+
+        <details class="home-details" id="how"><summary>How the parts become your application</summary><p class="muted">A recipe describes the parts an application needs and the questions that choose between them. Your coding agent works through those choices with you. clod, the installer, puts the selected parts together on your own accounts.</p>${cookingFigure()}<a href="/guide">Read the guide ${icon("arrow", "icon-16")}</a></details>
+        <details class="home-details"><summary>What an agent runs</summary><p class="muted small">Each recipe's page gives these steps with its own name and version. Review requirements depend on the policy you choose.</p><pre>${CLOD_STEPS}</pre><a href="/agents.md">Read agents.md ${icon("external", "icon-16")}</a></details>
+        <div class="home-extra-links"><a href="/small">Building for a small group</a><a href="/free-tiers.md">Free service plans</a><a href="/guide">How it works ${icon("arrow", "icon-16")}</a></div>
       `,
       { me },
     ),
   );
   wireImages(root);
   wireCopy(root);
+}
+
+export function homeHero(): Raw {
+  return html`<section class="home-hero">
+    <p class="home-eyebrow">The catalogue for building with agents.</p>
+    <div class="home-intro"><h1>The parts. The recipe.<br><span>Your application.</span></h1><div><p>Reusable components and recipes for the software you want to make. Your coding agent assembles. You choose what goes in.</p><a href="/guide">See how it works ${icon("external", "icon-16")}</a></div></div>
+    <form class="home-search" action="/recipes" method="get" role="search">${icon("search")}<input type="search" name="q" maxlength="200" placeholder="What would you like to build?" aria-label="Search recipes by what you want to build"><button class="btn" type="submit">Find a recipe ${icon("arrow")}</button></form>
+    <div class="home-categories"><span>Explore</span><a href="/recipes?q=appointment">Bookings</a><a href="/recipes?q=membership">Clubs and groups</a><a href="/recipes?q=shop">Shops</a><a href="/recipes?category=games">Games</a></div>
+    <p class="home-public-note">An open catalogue. No account needed to explore.</p>
+  </section>
+  <div class="home-principles"><div>${icon("shield")}<div><h2>Know what goes in.</h2><p>Source, licences and review status shown.</p></div></div><div>${icon("apps")}<div><h2>Choose compatible parts.</h2><p>Shared contracts make alternatives possible.</p></div></div><div>${icon("lock")}<div><h2>Keep the application yours.</h2><p>Your accounts. Your data. Your approval.</p></div></div></div>`;
 }
 
 export function notFound(root: HTMLElement, message = "There is nothing at this address."): void {
