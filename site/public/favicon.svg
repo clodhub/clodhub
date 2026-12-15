@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1226"/><rect x="12" y="12" width="18" height="18" rx="5" fill="#8b85ff"/><rect x="34" y="12" width="18" height="18" rx="5" fill="#8b85ff" opacity=".6"/><rect x="12" y="34" width="18" height="18" rx="5" fill="#8b85ff" opacity=".6"/><rect x="34" y="34" width="18" height="18" rx="5" fill="#8b85ff" opacity=".3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>ClodHub</title>
+  <style>:root{color:#192028}@media(prefers-color-scheme:dark){:root{color:#b9d1a3}}</style>
+  <path fill="currentColor" fill-rule="evenodd" d="M14 66C9 55 15 42 27 36C38 30 50 30 62 34C75 33 85 45 85 58C91 71 80 85 65 87L37 89C24 88 13 80 14 66ZM27 56 40 51 46 59 39 70 26 65ZM57 49 66 52 67 59 59 63 53 56Z"/>
+  <path d="M29 40Q23 28 32 19M44 36Q36 17 48 7M60 39Q54 25 65 15" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+</svg>

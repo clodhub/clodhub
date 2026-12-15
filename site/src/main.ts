@@ -4,6 +4,14 @@ import { matchRoute } from "./router.js";
 
 const root = document.getElementById("app")!;
 
+document.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-nav-toggle]");
+  if (!button) return;
+  const open = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(open));
+  button.closest<HTMLElement>(".store-nav")!.dataset.open = String(open);
+});
+
 const library = () => import("./pages/library.js");
 const publicPages = () => import("./pages/public.js");
 

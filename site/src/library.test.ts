@@ -145,7 +145,7 @@ describe("one story across the pages", () => {
 
   it("the landing page says in plain words what ClodHub is", () => {
     const landing = read("./pages/public.ts");
-    for (const text of ["ClodHub is a catalogue of reviewed components and recipes", "clod fetch ourpoker-recipe@", "Browse recipes", "Browse components"]) expect(landing, text).toContain(text);
+    for (const text of ["Reusable components and recipes for the software you want to make", "clod fetch ourpoker-recipe@", "Browse recipes", "Browse components", "check each entry's review status"]) expect(landing, text).toContain(text);
     const small = read("./pages/small.ts");
     expect(small).toContain("At a small organisation's size, the expensive parts are free");
     expect(small).toContain("Choose free or paid by size");

@@ -131,7 +131,7 @@ function pager(kind: Kind, query: LibraryQuery, list: { next: string | null; pre
 }
 
 export function qualityBadge(q: Quality | null): Raw {
-  if (!q) return none;
+  if (!q) return html`<span class="pill warn">Unreviewed</span>`;
   return html`<span class="pill badge-quality" title="Quality level from verified evidence">${QUALITY_TEXT[q.level]}</span>${q.certified ? html` <span class="pill badge-certified" title="Reviewed by a Level N guardian">Certified</span>` : ""}`;
 }
 

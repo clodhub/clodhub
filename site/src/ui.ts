@@ -3,7 +3,9 @@ import { html, raw, type Raw } from "./html.js";
 import { avatarUrl, iconUrl } from "./placeholders.js";
 
 const ICONS: Record<string, string> = {
-  logo: '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="8" height="8" rx="2.5" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2.5" fill="currentColor" opacity=".55"/><rect x="3" y="13" width="8" height="8" rx="2.5" fill="currentColor" opacity=".55"/><rect x="13" y="13" width="8" height="8" rx="2.5" fill="currentColor" opacity=".25"/></svg>',
+  logo: '<svg viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill-rule="evenodd" d="M14 66C9 55 15 42 27 36C38 30 50 30 62 34C75 33 85 45 85 58C91 71 80 85 65 87L37 89C24 88 13 80 14 66ZM27 56 40 51 46 59 39 70 26 65ZM57 49 66 52 67 59 59 63 53 56Z"/><path d="M29 40Q23 28 32 19M44 36Q36 17 48 7M60 39Q54 25 65 15" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
   warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>',
