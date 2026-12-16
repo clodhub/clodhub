@@ -16,7 +16,7 @@ The publisher calls `clod.bundle.read_archive(reference, archive_bytes)` and der
 | `foundations.compatibility` | `manifest.compatibility` |
 | `foundations.maintenance` | `manifest.maintenance` |
 | `foundations.files` | `manifest.files`, each `{path,executable}` |
-| `foundations.artefacts` | `manifest.artefacts`, each `{source,destination,template,executable}` with any `component` or `withoutComponent` slot condition retained |
+| `foundations.artefacts` | `manifest.artefacts`, each `{source,destination,template,executable}` with slot conditions or `install:"seed"` retained; seeds are unconditional non-executable owner-editable files |
 | Component `name`, `version` | `manifest.identity.name`, `manifest.identity.version` |
 | `digest`, `bundle.digest` | Validated archive reference digest with `sha256:` prefix |
 | Component `provides`, `requires` | Manifest ports projected to `{id,type,version}`; requirements retain `optional:true` |
@@ -29,7 +29,7 @@ The publisher calls `clod.bundle.read_archive(reference, archive_bytes)` and der
 | Recipe `page` | Packaged description text, safe diagram text and screenshot addresses |
 | `source`, `bundle.asset` | Publisher release repository/tag and validated archive asset name |
 
-Component publication keys are `format,name,version,digest,description,tags,targets,guardians,provides,requires,settings,interfaceDigests,interfaceModules,dependencies,suitability,migration,source,bundle,foundations,release,images,vulnerabilityWaivers` and, from the catalogue's curators only, `quality`. Recipe publication keys are `format,recipe,digest,source,bundle,page,foundations,release,images,vulnerabilityWaivers` and `quality`. A component entry is `format` 4 and a recipe entry `format` 3; names are package URLs `pkg:clod/<namespace>/<name>`; the full contract is in CONTRACT.md, "Catalogue publish API". A component's listing category is the category of the class it implements. Descriptions, tags, guardian names and release pointers are publisher-provided presentation facts.
+Component publication keys are `format,name,version,digest,description,tags,targets,guardians,provides,requires,settings,interfaceDigests,interfaceModules,dependencies,suitability,migration,source,bundle,foundations,release,images,vulnerabilityWaivers` and, from the catalogue's curators only, `quality`. Recipe publication keys are `format,recipe,digest,source,bundle,page,foundations,release,images,vulnerabilityWaivers` and `quality`. A component entry is `format` 4 and a recipe entry `format` 3; names are package URLs `pkg:clod/<namespace>/<name>`; the full contract is in CONTRACT.md, "Catalogue publish API". A component can implement several published classes; the first supplies its listing category. Descriptions, tags, guardian names and release pointers are publisher-provided presentation facts.
 
 ## Class schema example
 

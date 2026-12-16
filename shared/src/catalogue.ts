@@ -1702,7 +1702,6 @@ export function validateComponentEntry(input: unknown): Result<"entry", Componen
   if (!isCatalogueName(input.name, "component")) errors.push(`name must be ${nameRule("component")}`);
   if (!isPackageVersion(input.version)) errors.push("version must be three integers, for example 0.1.0, with a pre-release such as -preview.1 for a preview");
   const common = readCommon(input, input.version, isRecord(input.foundations) && Array.isArray(input.foundations.platforms) ? (input.foundations.platforms as string[]) : [], errors);
-  if (isRecord(input.foundations) && Array.isArray(input.foundations.implements) && input.foundations.implements.length !== 1) errors.push("foundations.implements must name exactly one class: the component's listing class");
   if (!isDigest(input.digest)) errors.push("digest must be sha256:<64 lowercase hex>");
   if (!text(input.description, LIMITS.componentDescription)) errors.push(`description must be text of at most ${LIMITS.componentDescription} characters`);
   const page: ComponentEntry["page"] = { description: "" };
