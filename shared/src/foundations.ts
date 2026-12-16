@@ -35,7 +35,7 @@ export interface Foundations {
   compatibility: Compatibility;
   maintenance: { owners: string[]; contact: string; repository: string; updates: { source: string; strategy: "manual" | "release" } };
   files: { path: string; executable: boolean }[];
-  artefacts: { source: string; destination: string; template: boolean; executable: boolean; component?: string | string[]; withoutComponent?: string | string[] }[];
+  artefacts: { source: string; destination: string; template: boolean; executable: boolean; component?: string | string[]; withoutComponent?: string | string[]; install?: "seed" }[];
 }
 export type UpstreamDelivery =
   | { kind: "bundled"; files: { path: string; digest: string }[]; gradleWrapper?: { jar: string; properties: string; distribution: { url: string; digest: string } } }
@@ -287,7 +287,7 @@ function foundationProblems(value: unknown, kind: "component" | "recipe", patter
     const ids = typeof v === "string" ? [v] : Array.isArray(v) && v.length >= 2 ? v : [];
     return ids.length > 0 && unique(ids) && ids.every(id => typeof id === "string" && /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(id) && id !== "application");
   };
-  need(Array.isArray(f.artefacts) && f.artefacts.every((v: any) => object(v) && !("component" in v && "withoutComponent" in v) && keys(v, "source destination template executable" + ("component" in v ? " component" : "") + ("withoutComponent" in v ? " withoutComponent" : "")) && path(v.source) && files.has(v.source) && path(v.destination) && typeof v.template === "boolean" && typeof v.executable === "boolean" && (!("component" in v) || slotCondition(v.component)) && (!("withoutComponent" in v) || slotCondition(v.withoutComponent))), "invalid-artefacts");
+  need(Array.isArray(f.artefacts) && f.artefacts.every((v: any) => object(v) && !("component" in v && "withoutComponent" in v) && keys(v, "source destination template executable" + ("component" in v ? " component" : "") + ("withoutComponent" in v ? " withoutComponent" : "") + ("install" in v ? " install" : "")) && path(v.source) && files.has(v.source) && path(v.destination) && typeof v.template === "boolean" && typeof v.executable === "boolean" && (!("component" in v) || slotCondition(v.component)) && (!("withoutComponent" in v) || slotCondition(v.withoutComponent)) && (!("install" in v) || v.install === "seed" && !v.executable && !("component" in v) && !("withoutComponent" in v))), "invalid-artefacts");
   need(Array.isArray(f.classes), "invalid-classes");
   const identities: string[] = []; const refs: string[] = []; const bound = new Map<string, string>();
   for (const item of list(f.classes)) {

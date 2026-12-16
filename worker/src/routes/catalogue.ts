@@ -983,14 +983,15 @@ async function publishEntry(request: Request, env: Env, deps: Deps, dev: AuthedD
   if (kind === "component") {
     // The category and class come from the published class, never from the component's own copy.
     const c = e as ComponentEntry;
-    const ref = c.foundations.implements[0]!;
-    const row = await d.classByName(ref.name);
-    const version = row ? await d.classVersion(row.id as string, ref.version) : null;
-    if (!version) throw problems([`class ${ref.name} ${ref.version} is not published; publish the class first (POST /api/dev/classes)`]);
-    if (version.digest !== ref.digest) throw problems([`class ${ref.name} ${ref.version}: the component's descriptor has digest ${ref.digest}, the published class has ${version.digest}`]);
-    publishedClass = version.descriptor;
-    category = publishedClass.category;
-    if (publishedClass.presentation === "visual" && c.images.length === 0) throw problems([`images: ${publishedClass.name} is a visual class, so at least one image of the component as built is required`]);
+    for (const [index, ref] of c.foundations.implements.entries()) {
+      const row = await d.classByName(ref.name);
+      const version = row ? await d.classVersion(row.id as string, ref.version) : null;
+      if (!version) throw problems([`class ${ref.name} ${ref.version} is not published; publish the class first (POST /api/dev/classes)`]);
+      if (version.digest !== ref.digest) throw problems([`class ${ref.name} ${ref.version}: the component's descriptor has digest ${ref.digest}, the published class has ${version.digest}`]);
+      if (index === 0) publishedClass = version.descriptor;
+      if (version.descriptor.presentation === "visual" && c.images.length === 0) throw problems([`images: ${ref.name} is a visual class, so at least one image of the component as built is required`]);
+    }
+    category = publishedClass!.category;
   } else category = (e as RecipeEntry).recipe.category;
   // A security release fixes a line that has a features release.
   if (e.release.channel === "security") {
