@@ -1,6 +1,6 @@
 // D1 access for the recipe library, the component catalogue, classes and categories. Entry rows are the listing:
 // each holds the summary of its newest listed version. Full version entries are R2 documents (catalogue-store.ts).
-import { COUNT_CAP, QUALITY_LEVELS, compareVersions, newestVersion, type Channel, type ComponentDependency, type Deprecation, type DeprecationReason, type EntryStatus, type ListQuery, type Quality, type Recipe, type Suitability, type Targets, type VulnerabilityWaiver, type AppTarget, type DeprecatedFilter, type PackageImage, type ClassDescriptor, type CategoryNode } from "@clodhub/shared";
+import { COUNT_CAP, QUALITY_LEVELS, compareVersions, newestVersion, type Channel, type ComponentDependency, type Deprecation, type DeprecationReason, type EntryStatus, type ListQuery, type Quality, type Recipe, type Suitability, type Targets, type VulnerabilityWaiver, type AppTarget, type DeprecatedFilter, type PackageImage, type ClassDescriptor, type ClassReference, type CategoryNode } from "@clodhub/shared";
 
 export type Kind = "recipe" | "component";
 
@@ -77,6 +77,7 @@ export interface Listing {
   className: string | null;
   classVersion: string | null;
   classTitle: string | null;
+  classReferences?: ClassReference[];
   platforms: string[];
   targets: Targets;
   tags: string[];
@@ -447,6 +448,15 @@ export class CatalogueDb {
     await this.batch(statements);
   }
 
+  async syncComponentClasses(entry: EntryRow, row: VersionRow, references: ClassReference[], now: string): Promise<void> {
+    if (JSON.stringify(row.listing.classReferences) === JSON.stringify(references)) return;
+    const listing = { ...row.listing, classReferences: references };
+    await this.batch([
+      this.d1.prepare("UPDATE component_versions SET listing = ? WHERE component_id = ? AND version = ?").bind(JSON.stringify(listing), entry.id, row.version),
+      ...(await this.refreshStatements("component", entry, entry, now, row.unlistedAt === null ? { version: row.version, channel: row.channel, listing } : undefined)),
+    ]);
+  }
+
   // Lists a version again after it was unlisted.
   async relist(kind: Kind, entry: EntryRow, version: string, now: string): Promise<void> {
     const t = TABLES[kind];
@@ -535,11 +545,16 @@ export class CatalogueDb {
       for (const c of ancestors(newCategory)) statements.push(this.d1.prepare(`UPDATE categories SET ${t.count} = ${t.count} + 1 WHERE id = ?`).bind(c));
     }
     if (kind === "component") {
-      const oldClass = wasListed ? ((old?.class_name as string | null) ?? null) : null;
-      const newClass = latest?.listing.className ?? null;
-      if (oldClass !== newClass) {
-        if (oldClass) statements.push(this.d1.prepare("UPDATE classes SET implementations = implementations - 1 WHERE name = ?").bind(oldClass));
-        if (newClass) statements.push(this.d1.prepare("UPDATE classes SET implementations = implementations + 1 WHERE name = ?").bind(newClass));
+      const references = latest?.listing.classReferences ?? [];
+      const encoded = JSON.stringify(references);
+      statements.push(
+        this.d1.prepare("UPDATE classes SET implementations = implementations - 1 WHERE name IN (SELECT class_name FROM component_classes WHERE component_id = ?) AND name NOT IN (SELECT json_extract(value, '$.name') FROM json_each(?))").bind(target.id, encoded),
+        this.d1.prepare("UPDATE classes SET implementations = implementations + 1 WHERE name IN (SELECT json_extract(value, '$.name') FROM json_each(?)) AND name NOT IN (SELECT class_name FROM component_classes WHERE component_id = ?)").bind(encoded, target.id),
+        this.d1.prepare("DELETE FROM component_classes WHERE component_id = ?").bind(target.id),
+      );
+      for (const reference of references) {
+        statements.push(this.d1.prepare("INSERT INTO component_classes (component_id, component_seq, version, class_name, class_version, class_digest, downloads) SELECT id, seq, ?, ?, ?, ?, downloads FROM components WHERE id = ?")
+          .bind(latest!.version, reference.name, reference.version, reference.digest, target.id));
       }
     }
     return statements;
@@ -561,12 +576,7 @@ export class CatalogueDb {
     let index: string = `${t.entries}_by_${SORT_INDEX[sort]}`;
     const used = new Set<string>();
     const leaf = q.category ? await this.isLeaf(q.category) : false;
-    if (kind === "component" && q.class && sort === "downloads") {
-      where.push("e.class_name = ?");
-      binds.push(q.class);
-      index = "components_class_downloads";
-      used.add("class");
-    } else if (q.category && !q.category.includes("/") && !leaf) {
+    if (q.category && !q.category.includes("/") && !leaf) {
       where.push("e.category_top = ?");
       binds.push(q.category);
       index = `${t.entries}_top_${SORT_INDEX[sort]}`;
@@ -610,7 +620,7 @@ export class CatalogueDb {
       if (leaf) add("e.category = ?", q.category);
       else add("(e.category = ? OR (e.category > ? AND e.category < ?))", q.category, `${q.category}/`, `${q.category}0`);
     } else if (q.category && q.category.includes("/") && !leaf) add("(e.category = ? OR (e.category > ? AND e.category < ?))", q.category, `${q.category}/`, `${q.category}0`);
-    if (kind === "component" && q.class && !used.has("class")) add("e.class_name = ?", q.class);
+    if (kind === "component" && q.class) add("EXISTS (SELECT 1 FROM component_classes ci WHERE ci.component_id = e.id AND ci.class_name = ?)", q.class);
     if (q.licence && !used.has("licence")) add("e.licence = ?", q.licence);
     if (publisherId && !used.has("publisher")) add("e.developer_id = ?", publisherId);
     if (q.platform && !used.has("platform")) add("e.platforms LIKE ?", `% ${q.platform} %`);
@@ -732,7 +742,7 @@ export class CatalogueDb {
     const sets: { sql: string; binds: string[]; n: number }[] = [];
     if (q.class) {
       const n = (await this.first<{ n: number }>(this.d1.prepare("SELECT implementations AS n FROM classes WHERE name = ?").bind(q.class)))?.n ?? 0;
-      sets.push({ sql: "SELECT seq FROM components INDEXED BY components_class_downloads WHERE class_name = ? AND latest_version IS NOT NULL", binds: [q.class], n });
+      sets.push({ sql: "SELECT component_seq FROM component_classes WHERE class_name = ?", binds: [q.class], n });
     }
     for (const [direction, values] of [["provides", q.provides], ["requires", q.requires]] as const) {
       for (const value of values ?? []) {
@@ -930,7 +940,7 @@ export class CatalogueDb {
     const statements: D1PreparedStatement[] = [];
     const id = (existing?.id as string | undefined) ?? fresh.id;
     const newest = !existing || compareVersions(descriptor.version, existing.latest_version as string) > 0;
-    if (!existing) statements.push(this.d1.prepare("INSERT INTO classes (id, name, namespace, slug, developer_id, latest_version, title, summary, category, presentation, implementations, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COUNT(*) FROM components WHERE class_name = ? AND latest_version IS NOT NULL), ?, ?)").bind(id, fresh.name, fresh.namespace, fresh.slug, fresh.developerId, descriptor.version, descriptor.title, descriptor.summary, descriptor.category, descriptor.presentation, fresh.name, now, now));
+    if (!existing) statements.push(this.d1.prepare("INSERT INTO classes (id, name, namespace, slug, developer_id, latest_version, title, summary, category, presentation, implementations, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COUNT(*) FROM component_classes WHERE class_name = ?), ?, ?)").bind(id, fresh.name, fresh.namespace, fresh.slug, fresh.developerId, descriptor.version, descriptor.title, descriptor.summary, descriptor.category, descriptor.presentation, fresh.name, now, now));
     else if (newest) statements.push(this.d1.prepare("UPDATE classes SET latest_version = ?, title = ?, summary = ?, category = ?, presentation = ?, updated_at = ? WHERE id = ?").bind(descriptor.version, descriptor.title, descriptor.summary, descriptor.category, descriptor.presentation, now, id));
     statements.push(this.d1.prepare("INSERT INTO class_versions (class_id, version, digest, descriptor, published_at) VALUES (?, ?, ?, ?, ?)").bind(id, descriptor.version, digest, JSON.stringify(descriptor), now));
     const before = existing ? (existing.category as string) : null;
@@ -957,12 +967,12 @@ export class CatalogueDb {
 
   // The most downloaded listed components whose newest version implements the class version.
   async implementations(className: string, classVersion: string, limit: number): Promise<SummaryRow[]> {
-    return (await this.all(this.d1.prepare(`SELECT ${SUMMARY_COLUMNS} FROM components e INDEXED BY components_class_downloads LEFT JOIN developers d ON d.id = e.developer_id WHERE e.latest_version IS NOT NULL AND e.class_name = ? AND +e.class_version = ? ORDER BY e.downloads DESC, e.seq DESC LIMIT ?`).bind(className, classVersion, limit))).map(summaryRow);
+    return (await this.all(this.d1.prepare(`SELECT ${SUMMARY_COLUMNS} FROM component_classes ci INDEXED BY component_classes_version_downloads JOIN components e ON e.id = ci.component_id LEFT JOIN developers d ON d.id = e.developer_id WHERE ci.class_name = ? AND ci.class_version = ? ORDER BY ci.downloads DESC, ci.component_seq DESC LIMIT ?`).bind(className, classVersion, limit))).map(summaryRow);
   }
 
   // How many other listed components implement a class, counted up to COUNT_CAP.
   async implementationCount(className: string, except: string): Promise<number> {
-    return (await this.first<{ n: number }>(this.d1.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM components e INDEXED BY components_class_downloads WHERE e.latest_version IS NOT NULL AND e.class_name = ? AND +e.name <> ? LIMIT ${COUNT_CAP})`).bind(className, except)))?.n ?? 0;
+    return (await this.first<{ n: number }>(this.d1.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM component_classes ci JOIN components e ON e.id = ci.component_id WHERE ci.class_name = ? AND e.name <> ? LIMIT ${COUNT_CAP})`).bind(className, except)))?.n ?? 0;
   }
 
   // ---------------------------------------------------------------- images

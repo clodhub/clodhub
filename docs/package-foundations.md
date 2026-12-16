@@ -112,6 +112,8 @@ This descriptor and its digest-bound reference are independent of any preferred 
 
 A slot uses only `class:{name,version,digest}`. Both the recipe authority and candidate carry that class entry in `foundations.classes`; the candidate lists its reference in `foundations.implements`. The descriptor digest is SHA-256 of RFC 8785 canonical bytes, without a prefix. Archive digests and descriptive `interfaceDigests` use a `sha256:` prefix. Independent class files must occur in the package file list. Shared behaviour suites and module declarations are visible on the package page; they are declarations of checks, not execution results.
 
+Class filters, implementation counts and alternatives include every class implemented by the newest listed component version. The first class supplies the component's listing title and category.
+
 ## Provenance and compatibility
 
 Wrapper licence expressions and upstream licence expressions are separate. Upstream records require name, exact upstream version, source revision, repository, package URL, licence, notices and delivery. Original packages declare `upstream:[]`. Maven and bundled Gradle wrapper source revisions may be explicit null.

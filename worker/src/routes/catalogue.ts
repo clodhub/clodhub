@@ -966,7 +966,7 @@ function listingOf(kind: Kind, e: ComponentEntry | RecipeEntry, category: string
   const thumbnail = e.images[0]?.thumbnail ?? null;
   if (kind === "component" && cls) {
     const c = e as ComponentEntry;
-    return { description: c.description, title: "", summary: "", category, className: cls.name, classVersion: cls.version, classTitle: cls.title, platforms: c.foundations.platforms, targets: c.targets, tags: c.tags, licence: c.foundations.licence, thumbnail };
+    return { description: c.description, title: "", summary: "", category, className: cls.name, classVersion: cls.version, classTitle: cls.title, classReferences: c.foundations.implements, platforms: c.foundations.platforms, targets: c.targets, tags: c.tags, licence: c.foundations.licence, thumbnail };
   }
   const r = (e as RecipeEntry).recipe;
   return { description: "", title: r.title, summary: r.summary, category, className: null, classVersion: null, classTitle: null, platforms: e.foundations.platforms, targets: r.targets, tags: r.tags, licence: e.foundations.licence, thumbnail };
@@ -1020,6 +1020,7 @@ async function publishEntry(request: Request, env: Env, deps: Deps, dev: AuthedD
     return published(env, kind, "updated", name, slug, version);
   }
   if (plan.existing === "same") {
+    if (kind === "component" && plan.entry && stored && before) await d.syncComponentClasses(plan.entry, stored.row, before.foundations.implements, now);
     if (!plan.unlisted) return published(env, kind, "unchanged", name, slug, version);
     await verifyRelease(env, deps, dev, c);
     await d.relist(kind, plan.entry!, version, now);
